@@ -36,6 +36,13 @@ jobs:
         repository: GoldHEN/GoldHEN_Plugins_SDK
         path: SDK
 
+    - name: Inspect SDK graphics headers
+      run: |
+        echo "=== Graphics headers ==="
+        find SDK/include -type f | grep -Ei 'gnm|gnmx|video|gpu|render' | head -100
+        echo "=== SDK libraries ==="
+        find SDK -type f | grep -Ei '\.(a|so)$' | head -100
+
     - name: Checkout mxml
       uses: actions/checkout@main
       with:
