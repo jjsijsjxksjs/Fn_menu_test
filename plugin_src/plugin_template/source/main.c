@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <unistd.h>
+#include <pthread.h>
 
 #include "plugin_common.h"
 #include <orbis/Pad.h>
@@ -22,13 +23,16 @@ static volatile int esp_enabled = 0;
 static volatile int head_enabled = 0;
 
 static int pad_handle = -1;
+static pthread_t input_thread;
+static int thread_started = 0;
 
-static void input_loop(void)
+static void *input_loop(void *arg)
 {
     OrbisPadData pad;
     uint32_t previous = 0;
     int combo_latched = 0;
 
+    (void)arg;
     memset(&pad, 0, sizeof(pad));
 
     while (running)
@@ -54,11 +58,15 @@ static void input_loop(void)
             {
                 if ((buttons & ORBIS_PAD_BUTTON_UP) &&
                     !(previous & ORBIS_PAD_BUTTON_UP))
+                {
                     selected = (selected + 1) % 2;
+                }
 
                 if ((buttons & ORBIS_PAD_BUTTON_DOWN) &&
                     !(previous & ORBIS_PAD_BUTTON_DOWN))
+                {
                     selected = (selected + 1) % 2;
+                }
 
                 if ((buttons & ORBIS_PAD_BUTTON_CROSS) &&
                     !(previous & ORBIS_PAD_BUTTON_CROSS))
@@ -71,7 +79,9 @@ static void input_loop(void)
 
                 if ((buttons & ORBIS_PAD_BUTTON_CIRCLE) &&
                     !(previous & ORBIS_PAD_BUTTON_CIRCLE))
+                {
                     menu_open = 0;
+                }
             }
 
             previous = buttons;
@@ -79,34 +89,72 @@ static void input_loop(void)
 
         usleep(16000);
     }
+
+    return NULL;
 }
 
 int32_t attr_public plugin_load(int32_t argc, const char *argv[])
 {
     int user_id = -1;
+    int ret;
 
-    sceUserServiceInitialize(NULL);
+    (void)argc;
+    (void)argv;
 
-    if (sceUserServiceGetInitialUser(&user_id) != 0)
-        return -1;
+    ret = sceUserServiceInitialize(NULL);
+    if (ret != 0 && ret != 0x80960002)
+        return ret;
 
-    pad_handle = scePadOpen(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, NULL);
+    ret = sceUserServiceGetInitialUser(&user_id);
+    if (ret != 0)
+        return ret;
+
+    pad_handle = scePadOpen(
+        user_id,
+        ORBIS_PAD_PORT_TYPE_STANDARD,
+        0,
+        NULL
+    );
 
     if (pad_handle < 0)
-        return -1;
+        return pad_handle;
 
     running = 1;
 
-    // Controller polling will be added through the SDK's
-    // verified thread API after the controller test compiles.
+    ret = pthread_create(
+        &input_thread,
+        NULL,
+        input_loop,
+        NULL
+    );
+
+    if (ret != 0)
+    {
+        running = 0;
+        scePadClose(pad_handle);
+        pad_handle = -1;
+        return ret;
+    }
+
+    thread_started = 1;
 
     NotifyStatic(TEX_ICON_SYSTEM, "FortniteMenu loaded");
+
     return 0;
 }
 
 int32_t attr_public plugin_unload(int32_t argc, const char *argv[])
 {
+    (void)argc;
+    (void)argv;
+
     running = 0;
+
+    if (thread_started)
+    {
+        pthread_join(input_thread, NULL);
+        thread_started = 0;
+    }
 
     if (pad_handle >= 0)
     {
