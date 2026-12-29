@@ -70,7 +70,7 @@ jobs:
       run: make DEBUG=1
 
     - name: Upload modules (Release prx)
-      if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
       uses: actions/upload-artifact@main
       with:
         name: goldplugins_${{ env.commit_ver }}-${{ env.commit_hash }}_prx_final
@@ -78,7 +78,7 @@ jobs:
         if-no-files-found: error
 
     - name: Upload modules (Release elf symbols)
-      if: github.event_name == 'pull_request'
+      if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
       uses: actions/upload-artifact@main
       with:
         name: goldplugins_${{ env.commit_ver }}-${{ env.commit_hash }}_elf_final
@@ -86,7 +86,7 @@ jobs:
         if-no-files-found: error
 
     - name: Upload modules (Debug prx)
-      if: github.event_name == 'pull_request'
+      if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
       uses: actions/upload-artifact@main
       with:
         name: goldplugins_${{ env.commit_ver }}-${{ env.commit_hash }}_prx_debug
@@ -94,7 +94,7 @@ jobs:
         if-no-files-found: error
 
     - name: Upload modules (Debug elf symbols)
-      if: github.event_name == 'pull_request'
+      if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
       uses: actions/upload-artifact@main
       with:
         name: goldplugins_${{ env.commit_ver }}-${{ env.commit_hash }}_elf_debug
@@ -102,7 +102,7 @@ jobs:
         if-no-files-found: error
 
     - name: Prepare Release
-      if: github.event_name != 'pull_request'
+      if: github.event_name == 'push'
       run: |
         # Excluding non user related plugins from release
         BUILD=plugins
@@ -156,7 +156,7 @@ jobs:
         echo "</details>" >> hash.md
 
     - name: Create Release
-      if: github.event_name != 'pull_request'
+if: github.event_name == 'push'
       working-directory: bin/plugins
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
