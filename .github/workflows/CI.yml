@@ -157,8 +157,9 @@ jobs:
         echo "" >> hash.md
         echo "</details>" >> hash.md
 
+
     - name: Create Release
-if: github.event_name == 'push'
+      if: github.event_name == 'push'
       working-directory: bin/plugins
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
