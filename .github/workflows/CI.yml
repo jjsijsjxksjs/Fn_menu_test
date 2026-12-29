@@ -164,4 +164,4 @@ if: github.event_name == 'push'
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         tt="${{ env.commit_ver }}-${{ env.commit_hash }}"
-        gh release create $tt ${{ env.ZIP_NAME }}.zip --target ${{ GITHUB.SHA }} -t $tt -F hash.md -p
+        gh release create $tt ${{ env.ZIP_NAME }}.zip --target ${{ github.sha }} -t $tt -F hash.md -p
