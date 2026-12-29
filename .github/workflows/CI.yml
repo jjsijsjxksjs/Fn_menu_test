@@ -60,6 +60,13 @@ jobs:
     - name: Download OpenOrbis Toolchain
       run: curl -sL https://github.com/illusion0001/OpenOrbis-PS4-Toolchain/releases/latest/download/toolchain.tar.gz | tar xz -C ./
 
+    - name: Inspect OpenOrbis graphics support
+      run: |
+        echo "=== Graphics headers ==="
+        find OpenOrbis/PS4Toolchain -type f | grep -Ei 'gnm|gnmx|gpu|video|render' | head -100
+        echo "=== Graphics libraries ==="
+        find OpenOrbis/PS4Toolchain -type f | grep -Ei 'gnm|gnmx|gpu|video|render' | grep -Ei '\.(a|so|prx)$' | head -100
+
     - name: Install mini xml
       working-directory: mxml/ps4
       run: |
