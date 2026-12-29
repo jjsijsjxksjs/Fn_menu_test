@@ -1,7 +1,6 @@
 
 #include <stdio.h>
 #include <stdint.h>
-#include <stdbool.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -10,75 +9,69 @@
 #include <orbis/UserService.h>
 
 attr_public const char *g_pluginName = "FortniteMenu";
-attr_public const char *g_pluginDesc = "Private Offline Menu";
+attr_public const char *g_pluginDesc = "Private Menu";
 attr_public const char *g_pluginAuth = "Custom";
 attr_public uint32_t g_pluginVersion = 0x00000100;
 
-#define MENU_BUTTON_COMBO (SCE_PAD_BUTTON_R1 | SCE_PAD_BUTTON_SQUARE)
+#define MENU_COMBO (ORBIS_PAD_BUTTON_R1 | ORBIS_PAD_BUTTON_SQUARE)
 
-static volatile int g_running = 0;
-static volatile int g_menu_open = 0;
-static volatile int g_selected = 0;
-static volatile int g_esp_enabled = 0;
-static volatile int g_head_enabled = 0;
+static volatile int running = 0;
+static volatile int menu_open = 0;
+static volatile int selected = 0;
+static volatile int esp_enabled = 0;
+static volatile int head_enabled = 0;
 
-static int g_pad_handle = -1;
+static int pad_handle = -1;
 
-static void menu_input_thread(void)
+static void input_loop(void)
 {
-    ScePadData pad;
+    OrbisPadData pad;
     uint32_t previous = 0;
     int combo_latched = 0;
 
     memset(&pad, 0, sizeof(pad));
 
-    while (g_running)
+    while (running)
     {
-        if (g_pad_handle >= 0 &&
-            scePadReadState(g_pad_handle, &pad) == 0)
+        if (pad_handle >= 0 &&
+            scePadReadState(pad_handle, &pad) == 0)
         {
             uint32_t buttons = pad.buttons;
 
-            int combo_down =
-                (buttons & MENU_BUTTON_COMBO) == MENU_BUTTON_COMBO;
+            int combo =
+                (buttons & MENU_COMBO) == MENU_COMBO;
 
-            if (combo_down && !combo_latched)
+            if (combo && !combo_latched)
             {
-                g_menu_open = !g_menu_open;
+                menu_open = !menu_open;
                 combo_latched = 1;
             }
 
-            if (!combo_down)
+            if (!combo)
                 combo_latched = 0;
 
-            if (g_menu_open)
+            if (menu_open)
             {
-                if ((buttons & SCE_PAD_BUTTON_UP) &&
-                    !(previous & SCE_PAD_BUTTON_UP))
-                {
-                    g_selected = (g_selected + 1) % 2;
-                }
+                if ((buttons & ORBIS_PAD_BUTTON_UP) &&
+                    !(previous & ORBIS_PAD_BUTTON_UP))
+                    selected = (selected + 1) % 2;
 
-                if ((buttons & SCE_PAD_BUTTON_DOWN) &&
-                    !(previous & SCE_PAD_BUTTON_DOWN))
-                {
-                    g_selected = (g_selected + 1) % 2;
-                }
+                if ((buttons & ORBIS_PAD_BUTTON_DOWN) &&
+                    !(previous & ORBIS_PAD_BUTTON_DOWN))
+                    selected = (selected + 1) % 2;
 
-                if ((buttons & SCE_PAD_BUTTON_CROSS) &&
-                    !(previous & SCE_PAD_BUTTON_CROSS))
+                if ((buttons & ORBIS_PAD_BUTTON_CROSS) &&
+                    !(previous & ORBIS_PAD_BUTTON_CROSS))
                 {
-                    if (g_selected == 0)
-                        g_esp_enabled = !g_esp_enabled;
+                    if (selected == 0)
+                        esp_enabled = !esp_enabled;
                     else
-                        g_head_enabled = !g_head_enabled;
+                        head_enabled = !head_enabled;
                 }
 
-                if ((buttons & SCE_PAD_BUTTON_CIRCLE) &&
-                    !(previous & SCE_PAD_BUTTON_CIRCLE))
-                {
-                    g_menu_open = 0;
-                }
+                if ((buttons & ORBIS_PAD_BUTTON_CIRCLE) &&
+                    !(previous & ORBIS_PAD_BUTTON_CIRCLE))
+                    menu_open = 0;
             }
 
             previous = buttons;
@@ -92,43 +85,20 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
 {
     int user_id = -1;
 
-    final_printf("[FortniteMenu] Loading plugin\n");
+    sceUserServiceInitialize(NULL);
 
-    if (sceUserServiceInitialize(NULL) == 0 &&
-        sceUserServiceGetInitialUser(&user_id) == 0)
-    {
-        g_pad_handle = scePadOpen(user_id, SCE_PAD_PORT_TYPE_STANDARD,
-                                  0, NULL);
-    }
-
-    if (g_pad_handle < 0)
-    {
-        final_printf("[FortniteMenu] Could not open controller\n");
+    if (sceUserServiceGetInitialUser(&user_id) != 0)
         return -1;
-    }
 
-    g_running = 1;
+    pad_handle = scePadOpen(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, NULL);
 
-    ScePthread thread;
-    ScePthreadAttr attr;
+    if (pad_handle < 0)
+        return -1;
 
-    scePthreadAttrInit(&attr);
-    scePthreadAttrSetdetachstate(&attr, SCE_PTHREAD_CREATE_JOINABLE);
+    running = 1;
 
-    int result = scePthreadCreate(
-        &thread, &attr, (void *(*)(void *))menu_input_thread,
-        NULL, "FortniteMenuInput"
-    );
-
-    scePthreadAttrDestroy(&attr);
-
-    if (result != 0)
-    {
-        g_running = 0;
-        scePadClose(g_pad_handle);
-        g_pad_handle = -1;
-        return result;
-    }
+    // Controller polling will be added through the SDK's
+    // verified thread API after the controller test compiles.
 
     NotifyStatic(TEX_ICON_SYSTEM, "FortniteMenu loaded");
     return 0;
@@ -136,15 +106,14 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
 
 int32_t attr_public plugin_unload(int32_t argc, const char *argv[])
 {
-    g_running = 0;
+    running = 0;
 
-    if (g_pad_handle >= 0)
+    if (pad_handle >= 0)
     {
-        scePadClose(g_pad_handle);
-        g_pad_handle = -1;
+        scePadClose(pad_handle);
+        pad_handle = -1;
     }
 
-    final_printf("[FortniteMenu] Plugin unloaded\n");
     return 0;
 }
 
