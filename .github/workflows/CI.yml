@@ -60,6 +60,13 @@ jobs:
     - name: Download OpenOrbis Toolchain
       run: curl -sL https://github.com/illusion0001/OpenOrbis-PS4-Toolchain/releases/latest/download/toolchain.tar.gz | tar xz -C ./
 
+      - name: Inspect graphics framebuffer implementation
+        run: |
+          echo "=== Scene2D implementation ==="
+          find OpenOrbis/PS4Toolchain/samples/_common -maxdepth 1 -type f
+          grep -nEi 'sceVideoOut|SubmitFlip|Register|SetBuffer|FrameBuffer|Flip' \
+            OpenOrbis/PS4Toolchain/samples/_common/graphics.cpp | head -100
+
     - name: Inspect GNM API
       run: |
         echo "=== GNM functions ==="
