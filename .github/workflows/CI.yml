@@ -197,3 +197,4 @@ jobs:
       run: |
         tt="${{ env.commit_ver }}-${{ env.commit_hash }}"
         gh release create $tt ${{ env.ZIP_NAME }}.zip --target ${{ github.sha }} -t $tt -F hash.md -p
+
