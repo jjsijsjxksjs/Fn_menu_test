@@ -60,14 +60,6 @@ jobs:
     - name: Download OpenOrbis Toolchain
       run: curl -sL https://github.com/illusion0001/OpenOrbis-PS4-Toolchain/releases/latest/download/toolchain.tar.gz | tar xz -C ./
 
-    - name: Find graphics sample source files
-        run: |
-          echo "=== Graphics sample files ==="
-          find OpenOrbis/PS4Toolchain/samples -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.c' \) | head -100
-
-          echo "=== Framebuffer and flip functions ==="
-          grep -RniE 'SubmitFlip|sceVideoOutRegisterBuffers|sceGnmSubmitAndFlipCommandBuffers|FrameBuffer|Scene2D' OpenOrbis/PS4Toolchain/samples/graphics 2>/dev/null | head -100 || true
-
     - name: Inspect GNM API
       run: |
         echo "=== GNM functions ==="
