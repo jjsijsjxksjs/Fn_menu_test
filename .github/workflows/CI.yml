@@ -60,6 +60,15 @@ jobs:
     - name: Download OpenOrbis Toolchain
       run: curl -sL https://github.com/illusion0001/OpenOrbis-PS4-Toolchain/releases/latest/download/toolchain.tar.gz | tar xz -C ./
 
+    - name: Inspect GNM API
+      run: |
+        echo "=== GNM functions ==="
+        grep -nEi 'submit|flip|dispatch|draw|queue|context|initialize' \
+          OpenOrbis/PS4Toolchain/include/orbis/GnmDriver.h | head -100
+
+        echo "=== Graphics samples ==="
+        find OpenOrbis/PS4Toolchain/samples/graphics -type f | head -40
+
     - name: Inspect OpenOrbis graphics support
       run: |
         echo "=== Graphics headers ==="
